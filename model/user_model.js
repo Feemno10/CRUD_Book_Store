@@ -60,16 +60,19 @@ async function updateuser(id,username) {
     } finally { conn.release() }
 }
 
-async function upload(fileName,id) {
+async function upload(imageUrl, id) {
     const conn = await pool.getConnection();
     try {
         const result = await conn.query(
             "UPDATE user SET img_user = ? WHERE id_u = ?",
-            [fileName,id]
-        )
+            [imageUrl, id]
+        );
         return result.affectedRows > 0;
-    } finally { conn.release() }
+    } finally {
+        conn.release();
+    }
 }
+
 
 
 module.exports = {checkuser, regis , deleteuser , userdata, updateuser, upload , checkid}

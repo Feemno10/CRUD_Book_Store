@@ -9,4 +9,5 @@ router.delete('/delete/:id',ctrl.deleteuser);
 router.put('/updateuser/:id',ctrl.updateuser)
 router.get('/data',ctrl.userdata) 
 router.put('/upload/:id',upload.single('image'),ctrl.upload)
+router.get("/user/:id", ctrl.getUserById);
 module.exports = router;

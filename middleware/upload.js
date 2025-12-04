@@ -1,4 +1,6 @@
 const multer = require('multer');
+const fs = require('fs');
+const path = require('path');
 
 const FILE_TYPE_MAP = {
     'image/jpeg': 'jpg',
@@ -8,19 +10,28 @@ const FILE_TYPE_MAP = {
     'image/webp': 'webp'
 };
 
+const uploadFolder = path.join(__dirname, '../public/image');
+
+// ถ้าไม่มีโฟลเดอร์ ให้สร้างอัตโนมัติ
+if (!fs.existsSync(uploadFolder)) {
+    fs.mkdirSync(uploadFolder, { recursive: true });
+}
+
 const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        const isValid = FILE_TYPE_MAP.hasOwnProperty(file.mimetype);
-        let uploadError = new Error('Invalid File Type');
-        if (isValid) uploadError = null;
-        cb(uploadError, 'public/image');
+    destination: (req, file, cb) => {
+        const isValid = FILE_TYPE_MAP[file.mimetype];
+        let uploadError = isValid ? null : new Error('Invalid file type');
+        cb(uploadError, uploadFolder);
     },
-    filename: function (req, file, cb) {
-        const fileName = file.originalname.split(' ').join('-');
-        const extension = FILE_TYPE_MAP[file.mimetype];
-        cb(null, `${fileName}-${Date.now()}.${extension}`);
+
+    filename: (req, file, cb) => {
+        // สร้างชื่อไฟล์แบบใหม่
+        const ext = FILE_TYPE_MAP[file.mimetype];
+        const newName = `img_${Date.now()}.${ext}`;
+        cb(null, newName);
     }
 });
 
-const uploadOption = multer({ storage: storage });
+const uploadOption = multer({ storage });
+
 module.exports = uploadOption;

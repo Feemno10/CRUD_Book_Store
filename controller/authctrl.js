@@ -91,48 +91,60 @@ exports.userdata = async (req,res) => {
 }
 
 exports.upload = async (req, res) => {
-    const jwt = req.body.jwt
-    if(jwt == null) return res.status(401).json({message: "access denind"})
-        try {
-    const id = req.params.id;
-    if(!req.file) return res.status(400).json({message: "no file upload"})
-        const upload = req.file
-        const filename = upload.filename;
-        if (req.file) {
-            const basePath = `${req.protocol}://${req.get('host')}/public/image/`;
+    const jwt = req.headers.jwt;
+    if (!jwt) return res.status(401).json({ message: "access denied" });
 
-            // check user
-            const existing = await User.checkid(id);
+    try {
+        const id = req.params.id;
+        if (!req.file) return res.status(400).json({ message: "no file upload" });
 
-            // ลบไฟล์เก่า (ถ้ามีและอยู่ในโฟลเดอร์ upload)
-            if (existing && existing.img_user && existing.img_user.startsWith(basePath)) {
+        const filename = req.file.filename;
+        const basePath = `${req.protocol}://${req.get("host")}/public/image/`;
+        const newImageUrl = `${basePath}${filename}`;
 
-                // ดึงชื่อไฟล์เก่า
-                const oldFilename = existing.img_user.replace(basePath, '');
+        const existing = await User.checkid(id);
 
-                // path แบบเต็มของไฟล์เก่า
-                const oldFilePath = path.join(__dirname, '../public/image/', oldFilename);
-                
-                fs.unlink(oldFilePath, (err) => {
-                    if (err) {
-                        console.error('Error deleting old image:', err.message);
-                    }
-                });
-            }
-            
-            // อัปเดตชื่อไฟล์ใหม่ลงใน body
-            upload.img_user = `${basePath}${filename}`;
+        if (existing && existing.img_user) {
+            const oldFile = existing.img_user.replace(basePath, "");
+            const oldPath = path.join(__dirname, "../public/image/", oldFile);
+
+            fs.unlink(oldPath, err => {
+                if (err) console.log("Failed to delete old image:", err.message);
+            });
         }
-        
-        // เรียก DB update
-        await User.upload(req.file.filename,id);
-        console.log(filename)
-        console.log(id)
 
-        res.status(200).json({ message: "upload success"});
+        await User.upload(newImageUrl, id);
+
+        res.status(200).json({
+            message: "upload success",
+            image: newImageUrl
+        });
 
     } catch (e) {
         console.log(e);
         res.status(500).json({ message: "update failed", error: e.message });
     }
-};
+};   // ✅ ปิดฟังก์ชันให้ถูกต้อง ไม่มีปีกกาเกิน ไม่มี ;
+
+
+exports.getUserById = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const user = await User.checkid(id);
+
+        if (!user) {
+            return res.status(404).json({ message: "user not found" });
+        }
+
+        res.status(200).json({
+            message: "success",
+            data: user
+        });
+
+    } catch (err) {
+        console.log(err);
+        res.status(500).json({ message: "server error", error: err.message });
+    }
+}; // ✅ ปิดฟังก์ชันปกติ
+
+
